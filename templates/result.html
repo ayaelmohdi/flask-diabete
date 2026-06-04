@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+{% block title %}Résultat — DiabèteRisk{% endblock %}
+
+{% block content %}
+<div style="max-width:700px; margin:0 auto;">
+
+  <!-- ── En-tête résultat ── -->
+  <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem; margin-bottom:1.5rem;">
+    <div>
+      <h1>Résultat de l'analyse</h1>
+      <p class="text-sm text-muted mt-1">{{ result.timestamp }}</p>
+    </div>
+    <a href="/formulaire" class="btn btn-outline btn-sm">← Nouvelle évaluation</a>
+  </div>
+
+  <!-- ── Carte probabilité + jauge ── -->
+  <div class="card mb-4">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1rem; flex-wrap:wrap; gap:1rem;">
+      <div>
+        <div class="text-xs text-muted" style="text-transform:uppercase; letter-spacing:.08em; margin-bottom:.3rem;">Probabilité de risque</div>
+        <div style="font-family:'DM Serif Display',serif; font-size:3.5rem; line-height:1; color:{{ result.risk_color }};">
+          {{ result.probability }}%
+        </div>
+      </div>
+      <div style="text-align:right;">
+        {% if result.risk_level == 'faible' %}
+          <span class="badge badge-green" style="font-size:.9rem; padding:.5rem 1.2rem;">{{ result.risk_label }}</span>
+        {% elif result.risk_level == 'modéré' %}
+          <span class="badge badge-amber" style="font-size:.9rem; padding:.5rem 1.2rem;">{{ result.risk_label }}</span>
+        {% else %}
+          <span class="badge badge-red" style="font-size:.9rem; padding:.5rem 1.2rem;">{{ result.risk_label }}</span>
+        {% endif %}
+        <div class="text-xs text-muted mt-2">Seuil appliqué : {{ result.threshold }}</div>
+        <div class="text-xs text-muted">
+          Classe prédite : <strong>{{ "Diabétique" if result.predicted_class == 1 else "Non diabétique" }}</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Jauge (barre) -->
+    <div class="gauge-wrap">
+      <div style="display:flex; justify-content:space-between; font-size:.75rem; color:var(--muted); margin-bottom:.35rem;">
+        <span>0%</span>
+        <span style="color:var(--text); font-weight:600;">{{ result.probability }}%</span>
+        <span>100%</span>
+      </div>
+      <div class="gauge-bar-bg">
+        <div class="gauge-bar-fill" id="gaugeFill"
+             style="width:0%; background:{{ result.risk_color }};">
+        </div>
+      </div>
+      <!-- Marqueur seuil -->
+      <div style="position:relative; height:16px; margin-top:2px;">
+        <div style="position:absolute; left:{{ (result.threshold * 100)|round(0) }}%; transform:translateX(-50%);
+                    font-size:.65rem; color:var(--muted); white-space:nowrap;">
+          ▲ seuil ({{ (result.threshold * 100)|round(0)|int }}%)
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Interprétation ── -->
+  <div class="card mb-4">
+    <h3 style="margin-bottom:.75rem;">Interprétation clinique</h3>
+    <p class="text-sm" style="color:var(--text);">{{ result.interpretation }}</p>
+
+    {% if result.warnings %}
+    <div class="separator"></div>
+    <h3 style="margin-bottom:.75rem;">Facteurs d'alerte identifiés</h3>
+    <div style="display:flex; flex-wrap:wrap; gap:.5rem;">
+      {% for w in result.warnings %}
+      <span class="badge badge-amber">⚠ {{ w }}</span>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- ── Paramètres saisis ── -->
+  <div class="card mb-4">
+    <h3 style="margin-bottom:.75rem;">Données du patient</h3>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:.5rem 2rem;">
+      {% set labels = {
+        'pregnancies':'Grossesses','glucose':'Glucose','blood_pressure':'Pression artérielle',
+        'skin_thickness':'Épaisseur cutanée','insulin':'Insuline','bmi':'IMC','dpf':'DPF','age':'Âge'
+      } %}
+      {% for key, val in result.features.items() %}
+      <div style="display:flex; justify-content:space-between; padding:.4rem 0; border-bottom:1px solid var(--border);">
+        <span class="text-sm text-muted">{{ labels.get(key, key) }}</span>
+        <span class="text-sm font-mono" style="font-weight:600;">{{ val }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- ── Simulation de scénarios ── -->
+  <div class="card mb-4" id="simSection">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1rem;">
+      <h3>Simulation de scénarios</h3>
+      <span class="badge badge-amber">Section 3.3</span>
+    </div>
+    <p class="text-sm text-muted mb-4">Modifiez un ou plusieurs paramètres et observez l'impact immédiat sur la probabilité.</p>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;" id="simGrid">
+      {% set labels_list = [
+        ('pregnancies','Grossesses',0,20,1),
+        ('glucose','Glucose',0,300,1),
+        ('blood_pressure','Pression art.',0,200,1),
+        ('skin_thickness','Épais. cutanée',0,100,1),
+        ('insulin','Insuline',0,900,1),
+        ('bmi','IMC',0,70,0.1),
+        ('dpf','DPF',0,3,0.01),
+        ('age','Âge',1,120,1),
+      ] %}
+      {% for key, lbl, mn, mx, stp in labels_list %}
+      <div class="form-group">
+        <label style="font-size:.75rem;">{{ lbl }}
+          <span class="text-muted font-mono" id="sim_{{ key }}_val">({{ result.features[key] }})</span>
+        </label>
+        <input type="range" class="sim-input" data-key="{{ key }}"
+               min="{{ mn }}" max="{{ mx }}" step="{{ stp }}"
+               value="{{ result.features[key] }}"
+               style="accent-color: var(--accent);" />
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Seuil simulation -->
+    <div class="form-group mt-4">
+      <label style="font-size:.75rem;">Seuil de décision
+        <span class="text-muted font-mono" id="sim_threshold_val">({{ result.threshold }})</span>
+      </label>
+      <input type="range" id="sim_threshold" min="0.1" max="0.9" step="0.05" value="{{ result.threshold }}"
+             style="accent-color: var(--accent);" />
+    </div>
+
+    <!-- Résultat simulation -->
+    <div class="separator"></div>
+    <div style="display:flex; align-items:center; gap:1.5rem; flex-wrap:wrap;">
+      <div>
+        <div class="text-xs text-muted">Probabilité simulée</div>
+        <div style="font-family:'DM Serif Display',serif; font-size:2rem;" id="simProb">—</div>
+      </div>
+      <div>
+        <div class="text-xs text-muted">Niveau de risque</div>
+        <div id="simBadge" style="margin-top:.25rem;"></div>
+      </div>
+      <div style="flex:1; min-width:200px;">
+        <div class="gauge-bar-bg">
+          <div class="gauge-bar-fill" id="simGauge" style="width:0%; background:var(--accent);"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Actions ── -->
+  <div style="display:flex; gap:1rem; justify-content:flex-end;">
+    <a href="/historique" class="btn btn-outline btn-sm">Voir l'historique</a>
+    <a href="/formulaire" class="btn btn-primary btn-sm">Nouvelle évaluation →</a>
+  </div>
+
+</div>
+
+<script>
+// ── Animation jauge principale ──────────────────────────
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('gaugeFill').style.width = '{{ result.probability }}%';
+  }, 100);
+});
+
+// ── Simulation ──────────────────────────────────────────
+const currentFeatures = {{ result.features | tojson }};
+const simState = { ...currentFeatures, threshold: {{ result.threshold }} };
+
+const riskColors = { 'faible': '#22c55e', 'modéré': '#f59e0b', 'élevé': '#ef4444' };
+const badgeClass  = { 'faible': 'badge-green', 'modéré': 'badge-amber', 'élevé': 'badge-red' };
+
+async function runSimulation() {
+  try {
+    const res = await fetch('/api/simulate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(simState),
+    });
+    const data = await res.json();
+    document.getElementById('simProb').textContent = data.probability + '%';
+    document.getElementById('simProb').style.color = data.risk_color;
+    document.getElementById('simGauge').style.width = data.probability + '%';
+    document.getElementById('simGauge').style.background = data.risk_color;
+    document.getElementById('simBadge').innerHTML =
+      `<span class="badge ${badgeClass[data.risk_level]}">${data.risk_label}</span>`;
+  } catch(e) { console.error(e); }
+}
+
+// Sliders features
+document.querySelectorAll('.sim-input').forEach(input => {
+  input.addEventListener('input', () => {
+    const key = input.dataset.key;
+    simState[key] = parseFloat(input.value);
+    document.getElementById('sim_' + key + '_val').textContent = '(' + input.value + ')';
+    runSimulation();
+  });
+});
+
+// Slider seuil
+document.getElementById('sim_threshold').addEventListener('input', function() {
+  simState.threshold = parseFloat(this.value);
+  document.getElementById('sim_threshold_val').textContent = '(' + this.value + ')';
+  runSimulation();
+});
+
+// Run once on load
+runSimulation();
+</script>
+{% endblock %}

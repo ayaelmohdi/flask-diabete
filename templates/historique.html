@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Historique — DiabèteRisk{% endblock %}
+
+{% block content %}
+<div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem; margin-bottom:1.5rem;">
+  <div>
+    <h1>Historique des prédictions</h1>
+    <p class="text-sm text-muted mt-1">{{ history|length }} prédiction(s) enregistrée(s) dans cette session.</p>
+  </div>
+  {% if history %}
+  <button class="btn btn-outline btn-sm" onclick="clearHistory()">🗑 Vider l'historique</button>
+  {% endif %}
+</div>
+
+{% if not history %}
+<div class="card" style="text-align:center; padding:4rem 2rem;">
+  <div style="font-size:3rem; margin-bottom:1rem;">📋</div>
+  <h3>Aucune prédiction pour le moment</h3>
+  <p class="text-sm text-muted mt-2 mb-4">Les prédictions apparaissent ici après chaque évaluation.</p>
+  <a href="/formulaire" class="btn btn-primary">Démarrer une évaluation →</a>
+</div>
+
+{% else %}
+
+<!-- ── Tableau récapitulatif ── -->
+<div class="card mb-4" style="overflow-x:auto;">
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Date / Heure</th>
+        <th>Glucose</th>
+        <th>IMC</th>
+        <th>Âge</th>
+        <th>Probabilité</th>
+        <th>Risque</th>
+        <th>Seuil</th>
+        <th>Classe</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in history %}
+      <tr>
+        <td class="text-muted text-xs">{{ loop.index }}</td>
+        <td class="font-mono text-xs">{{ r.timestamp }}</td>
+        <td>{{ r.features.glucose }}</td>
+        <td>{{ r.features.bmi }}</td>
+        <td>{{ r.features.age }}</td>
+        <td style="font-weight:700; color:{{ r.risk_color }}; font-family:'DM Serif Display',serif;">
+          {{ r.probability }}%
+        </td>
+        <td>
+          {% if r.risk_level == 'faible' %}
+            <span class="badge badge-green">{{ r.risk_label }}</span>
+          {% elif r.risk_level == 'modéré' %}
+            <span class="badge badge-amber">{{ r.risk_label }}</span>
+          {% else %}
+            <span class="badge badge-red">{{ r.risk_label }}</span>
+          {% endif %}
+        </td>
+        <td class="text-xs font-mono">{{ r.threshold }}</td>
+        <td class="text-xs">{{ "Diabétique" if r.predicted_class == 1 else "Non diabétique" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- ── Statistiques rapides ── -->
+<div style="display:grid; grid-template-columns:repeat(3,1fr); gap:1rem; margin-bottom:1rem;">
+  {% set mean_prob = (history | map(attribute='probability') | list | sum) / history|length %}
+  {% set n_pos = history | selectattr('predicted_class', 'eq', 1) | list | length %}
+
+  <div class="card" style="text-align:center;">
+    <div class="text-xs text-muted" style="text-transform:uppercase; letter-spacing:.06em;">Probabilité moyenne</div>
+    <div style="font-family:'DM Serif Display',serif; font-size:2rem; color:var(--accent); margin-top:.25rem;">
+      {{ mean_prob | round(1) }}%
+    </div>
+  </div>
+  <div class="card" style="text-align:center;">
+    <div class="text-xs text-muted" style="text-transform:uppercase; letter-spacing:.06em;">Cas positifs</div>
+    <div style="font-family:'DM Serif Display',serif; font-size:2rem; color:var(--red); margin-top:.25rem;">
+      {{ n_pos }} / {{ history|length }}
+    </div>
+  </div>
+  <div class="card" style="text-align:center;">
+    <div class="text-xs text-muted" style="text-transform:uppercase; letter-spacing:.06em;">Dernière évaluation</div>
+    <div class="text-sm font-mono" style="margin-top:.5rem;">{{ history[0].timestamp }}</div>
+  </div>
+</div>
+
+{% endif %}
+
+<div style="display:flex; justify-content:flex-end; gap:1rem; margin-top:1rem;">
+  <a href="/formulaire" class="btn btn-primary btn-sm">Nouvelle évaluation →</a>
+</div>
+
+<script>
+async function clearHistory() {
+  if (!confirm('Vider tout l\'historique ?')) return;
+  await fetch('/api/clear_history', { method: 'POST' });
+  location.reload();
+}
+</script>
+{% endblock %}

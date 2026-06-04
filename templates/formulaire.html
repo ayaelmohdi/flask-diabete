@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Formulaire — DiabèteRisk{% endblock %}
+
+{% block content %}
+<div style="max-width:700px; margin:0 auto;">
+
+  <div style="margin-bottom:1.5rem;">
+    <h1>Évaluation du patient</h1>
+    <p class="mt-2">Renseignez les paramètres biologiques du patient pour obtenir une estimation du risque.</p>
+  </div>
+
+  {% if errors %}
+  <div class="alert alert-red mb-4">
+    ⚠️ Veuillez corriger les erreurs ci-dessous avant de soumettre le formulaire.
+  </div>
+  {% endif %}
+
+  <form method="POST" action="/predict" id="predForm">
+
+    <!-- ── Variables médicales ── -->
+    <div class="card mb-4">
+      <h3 style="margin-bottom:1.25rem;">Paramètres biologiques</h3>
+      <div class="form-grid">
+        {% for f in features %}
+        <div class="form-group">
+          <label for="{{ f.name }}">
+            {{ f.label }}
+            {% if f.unit %}<span class="label-unit">({{ f.unit }})</span>{% endif %}
+          </label>
+          <input
+            type="number"
+            id="{{ f.name }}"
+            name="{{ f.name }}"
+            min="{{ f.min }}"
+            max="{{ f.max }}"
+            step="{{ f.step }}"
+            value="{{ form_data[f.name] if form_data else '' }}"
+            placeholder="Ex : {{ ((f.min + f.max) / 2)|round(1) }}"
+            class="{{ 'input-error' if errors and f.name in errors else '' }}"
+            required
+          />
+          {% if errors and f.name in errors %}
+          <span class="field-error">{{ errors[f.name] }}</span>
+          {% else %}
+          <span class="text-xs text-muted">Plage : {{ f.min }} – {{ f.max }}</span>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- ── Seuil de décision ── -->
+    <div class="card mb-4">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:.75rem;">
+        <h3>Seuil de décision</h3>
+        <span id="thresholdDisplay" style="font-family:'DM Serif Display',serif; font-size:1.4rem; color:var(--accent);">0.50</span>
+      </div>
+      <p class="text-sm text-muted mb-4">
+        En dessous de ce seuil → classé <em>non diabétique</em> ; au-dessus → <em>diabétique</em>.
+        Baisser le seuil augmente la sensibilité (détecte plus de cas positifs).
+      </p>
+      <input type="range" id="threshold" name="threshold" min="0.1" max="0.9" step="0.05" value="0.5"
+             style="accent-color: var(--accent);" />
+      <div style="display:flex; justify-content:space-between; font-size:.75rem; color:var(--muted); margin-top:.35rem;">
+        <span>0.1 — Très sensible</span>
+        <span>0.9 — Très spécifique</span>
+      </div>
+    </div>
+
+    <!-- ── Actions ── -->
+    <div style="display:flex; gap:1rem; justify-content:flex-end;">
+      <button type="reset" class="btn btn-outline">Réinitialiser</button>
+      <button type="submit" class="btn btn-primary">Lancer la prédiction →</button>
+    </div>
+  </form>
+</div>
+
+<script>
+  const slider = document.getElementById('threshold');
+  const display = document.getElementById('thresholdDisplay');
+  slider.addEventListener('input', () => { display.textContent = parseFloat(slider.value).toFixed(2); });
+</script>
+{% endblock %}

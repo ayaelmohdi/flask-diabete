@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}DiabèteRisk{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg:        #f5f2ee;
+      --surface:   #ffffff;
+      --border:    #e2ddd8;
+      --text:      #1c1917;
+      --muted:     #78716c;
+      --accent:    #c2410c;
+      --accent2:   #0c4a6e;
+      --green:     #166534;
+      --amber:     #92400e;
+      --red:       #991b1b;
+      --green-bg:  #dcfce7;
+      --amber-bg:  #fef3c7;
+      --red-bg:    #fee2e2;
+      --radius:    12px;
+      --shadow:    0 2px 12px rgba(0,0,0,.08);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── NAV ── */
+    nav {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      display: flex;
+      align-items: center;
+      gap: 2rem;
+      height: 60px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .nav-brand {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.25rem;
+      color: var(--accent);
+      text-decoration: none;
+      letter-spacing: -0.02em;
+    }
+    nav a {
+      text-decoration: none;
+      color: var(--muted);
+      font-size: .875rem;
+      font-weight: 500;
+      padding: .25rem 0;
+      border-bottom: 2px solid transparent;
+      transition: color .2s, border-color .2s;
+    }
+    nav a:hover, nav a.active { color: var(--text); border-color: var(--accent); }
+    .nav-spacer { flex: 1; }
+    .nav-badge {
+      background: var(--accent);
+      color: #fff;
+      font-size: .7rem;
+      font-weight: 600;
+      padding: .2rem .6rem;
+      border-radius: 999px;
+    }
+
+    /* ── MAIN ── */
+    main { flex: 1; padding: 2.5rem 2rem; max-width: 900px; margin: 0 auto; width: 100%; }
+
+    /* ── CARD ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2rem;
+      box-shadow: var(--shadow);
+    }
+
+    /* ── TYPOGRAPHY ── */
+    h1 { font-family: 'DM Serif Display', serif; font-size: 2rem; letter-spacing: -.03em; }
+    h2 { font-family: 'DM Serif Display', serif; font-size: 1.4rem; }
+    h3 { font-size: 1rem; font-weight: 600; }
+    p  { line-height: 1.6; color: var(--muted); }
+
+    /* ── BUTTONS ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: .5rem;
+      font-family: 'DM Sans', sans-serif;
+      font-size: .875rem;
+      font-weight: 600;
+      padding: .65rem 1.4rem;
+      border-radius: 8px;
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      transition: all .18s;
+      text-decoration: none;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #9a3412; }
+    .btn-outline { background: transparent; border-color: var(--border); color: var(--text); }
+    .btn-outline:hover { background: var(--bg); }
+    .btn-sm { padding: .4rem .9rem; font-size: .8rem; }
+
+    /* ── FORM ── */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+    @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+    .form-group { display: flex; flex-direction: column; gap: .4rem; }
+    label { font-size: .8rem; font-weight: 600; color: var(--text); }
+    .label-unit { color: var(--muted); font-weight: 400; }
+    input[type=number], input[type=range] {
+      width: 100%;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: .6rem .85rem;
+      font-family: 'DM Sans', sans-serif;
+      font-size: .9rem;
+      background: var(--bg);
+      transition: border-color .2s;
+    }
+    input[type=number]:focus { outline: none; border-color: var(--accent); background: #fff; }
+    .field-error { font-size: .75rem; color: var(--red); }
+    .input-error { border-color: var(--red) !important; }
+
+    /* ── ALERTS ── */
+    .alert {
+      border-radius: 8px;
+      padding: .9rem 1.2rem;
+      font-size: .875rem;
+      border: 1px solid;
+    }
+    .alert-green { background: var(--green-bg); color: var(--green); border-color: #86efac; }
+    .alert-amber { background: var(--amber-bg); color: var(--amber); border-color: #fcd34d; }
+    .alert-red   { background: var(--red-bg);   color: var(--red);   border-color: #fca5a5; }
+
+    /* ── BADGE ── */
+    .badge {
+      display: inline-block;
+      padding: .25rem .75rem;
+      border-radius: 999px;
+      font-size: .75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+    .badge-green { background: var(--green-bg); color: var(--green); }
+    .badge-amber { background: var(--amber-bg); color: var(--amber); }
+    .badge-red   { background: var(--red-bg);   color: var(--red); }
+
+    /* ── TABLE ── */
+    table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+    th { text-align: left; font-weight: 600; font-size: .75rem; text-transform: uppercase;
+         letter-spacing: .06em; color: var(--muted); padding: .6rem 1rem; border-bottom: 1px solid var(--border); }
+    td { padding: .75rem 1rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--bg); }
+
+    /* ── GAUGE ── */
+    .gauge-wrap { position: relative; }
+    .gauge-bar-bg { background: var(--border); border-radius: 999px; height: 10px; overflow: hidden; }
+    .gauge-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 1s cubic-bezier(.4,0,.2,1);
+    }
+
+    /* ── MISC ── */
+    .separator { height: 1px; background: var(--border); margin: 1.5rem 0; }
+    .tag { background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+           padding: .2rem .6rem; font-size: .75rem; color: var(--muted); }
+    .flex { display: flex; }
+    .gap-2 { gap: .5rem; }
+    .gap-4 { gap: 1rem; }
+    .items-center { align-items: center; }
+    .justify-between { justify-content: space-between; }
+    .flex-wrap { flex-wrap: wrap; }
+    .mt-1 { margin-top: .25rem; }
+    .mt-2 { margin-top: .5rem; }
+    .mt-4 { margin-top: 1rem; }
+    .mt-6 { margin-top: 1.5rem; }
+    .mb-4 { margin-bottom: 1rem; }
+    .mb-6 { margin-bottom: 1.5rem; }
+    .text-sm { font-size: .875rem; }
+    .text-xs { font-size: .75rem; }
+    .text-muted { color: var(--muted); }
+    .font-mono { font-family: monospace; }
+    .w-full { width: 100%; }
+
+    footer {
+      text-align: center;
+      padding: 1.5rem;
+      font-size: .75rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <nav>
+    <a href="/" class="nav-brand">DiabèteRisk</a>
+    <a href="/" {% if request.path == '/' %}class="active"{% endif %}>Accueil</a>
+    <a href="/formulaire" {% if request.path == '/formulaire' %}class="active"{% endif %}>Évaluation</a>
+    <a href="/historique" {% if request.path == '/historique' %}class="active"{% endif %}>Historique</a>
+    <div class="nav-spacer"></div>
+    <span class="nav-badge">TP Flask · ML</span>
+  </nav>
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer>
+    Application pédagogique — TP Flask / Machine Learning — Usage non médical
+  </footer>
+</body>
+</html>
